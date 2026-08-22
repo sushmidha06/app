@@ -10,9 +10,7 @@ class NotificationPage extends StatelessWidget {
     return ListenableBuilder(
       listenable: Session.instance,
       builder: (context, _) {
-        final notes = List<Map<String, dynamic>>.from(
-          Session.instance.portal?['notifications'] ?? [],
-        );
+        final notes = Session.instance.notifications;
         return Scaffold(
           backgroundColor: AppColors.bgMain,
           appBar: AppBar(
@@ -33,13 +31,16 @@ class NotificationPage extends StatelessWidget {
                   itemCount: notes.length,
                   itemBuilder: (context, index) {
                     final n = notes[index];
-                    final unread = (n['outreachOutcome'] ?? 'none') == 'sent' ||
+                    final unread =
+                        (n['outreachOutcome'] ?? 'none') == 'sent' ||
                         (n['outreachOutcome'] ?? 'none') == 'none';
                     return Container(
                       margin: const EdgeInsets.only(bottom: 14),
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: unread ? AppColors.veryLightTeal : AppColors.bgCard,
+                        color: unread
+                            ? AppColors.veryLightTeal
+                            : AppColors.bgCard,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: unread

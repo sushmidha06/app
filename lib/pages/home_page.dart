@@ -39,11 +39,10 @@ class _HomePageState extends State<HomePage> {
     return ListenableBuilder(
       listenable: Session.instance,
       builder: (context, _) {
-        final portal = Session.instance.portal;
-        final member = portal?['member'] as Map<String, dynamic>?;
-        final gaps = List<Map<String, dynamic>>.from(portal?['gaps'] ?? []);
-        final openCount = portal?['openGapCount'] ?? 0;
-        final history = List.from(member?['contactHistory'] ?? []);
+        final member = Session.instance.member;
+        final gaps = Session.instance.gaps;
+        final openCount = Session.instance.openGapCount;
+        final history = Session.instance.contactHistory;
         final name = Session.instance.displayName.split(' ').first;
 
         return Scaffold(
@@ -82,7 +81,10 @@ class _HomePageState extends State<HomePage> {
                           member == null
                               ? "Sign in to see your care gaps."
                               : "Your plan is Sunrise Medicare Advantage.",
-                          style: const TextStyle(color: Colors.white70, fontSize: 15),
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 15,
+                          ),
                         ),
                       ],
                     ),
@@ -107,7 +109,8 @@ class _HomePageState extends State<HomePage> {
                         child: statusCard(
                           icon: Icons.check_circle_outline,
                           title: "Closed / other",
-                          value: "${gaps.length - (openCount as int).clamp(0, gaps.length)}",
+                          value:
+                              "${gaps.length - openCount.clamp(0, gaps.length)}",
                           subtitle: "On file",
                         ),
                       ),
@@ -145,12 +148,15 @@ class _HomePageState extends State<HomePage> {
                     ),
                     const SizedBox(height: 12),
                     ...history.take(5).map((item) {
-                      final row = Map<String, dynamic>.from(item as Map);
+                      final row = item;
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Text(
                           "${row['date'] ?? ''} · ${row['channel'] ?? ''} · ${row['outcome'] ?? ''}",
-                          style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 13,
+                          ),
                         ),
                       );
                     }),
@@ -233,7 +239,10 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 12),
           Text(
             title,
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13,
+            ),
           ),
           const SizedBox(height: 4),
           Row(
@@ -249,7 +258,10 @@ class _HomePageState extends State<HomePage> {
               const SizedBox(width: 5),
               Text(
                 subtitle,
-                style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ],
           ),

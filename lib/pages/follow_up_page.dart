@@ -13,11 +13,11 @@ class _FollowUpPageState extends State<FollowUpPage> {
   String? busyId;
 
   List<Map<String, dynamic>> get _openGaps {
-    final gaps = List<Map<String, dynamic>>.from(
-      Session.instance.portal?['gaps'] ?? [],
-    );
+    final gaps = Session.instance.gaps;
     return gaps
-        .where((g) => g['status'] == 'Open' || g['status'] == 'PendingVerification')
+        .where(
+          (g) => g['status'] == 'Open' || g['status'] == 'PendingVerification',
+        )
         .toList();
   }
 
@@ -26,14 +26,14 @@ class _FollowUpPageState extends State<FollowUpPage> {
     try {
       await Session.instance.recordOutcome(gapId, outcome);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Recorded: $outcome')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Recorded: $outcome')));
     } catch (err) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(err.toString())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(err.toString())));
     } finally {
       if (mounted) setState(() => busyId = null);
     }
@@ -143,7 +143,10 @@ class _FollowUpPageState extends State<FollowUpPage> {
           const SizedBox(height: 6),
           Text(
             "${item['status']} · ${item['outreachOutcome'] ?? 'none'} · due ${item['dueDate'] ?? '—'}",
-            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            style: const TextStyle(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 12),
           if (busy)

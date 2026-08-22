@@ -2,8 +2,108 @@ import 'package:flutter/material.dart';
 import '../services/session.dart';
 import '../theme/app_colors.dart';
 
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  bool saving = false;
+
+  static final RegExp _encodedLike = RegExp(r'^[A-Za-z0-9+/=_-]{24,}$');
+
+  String _cleanValue(dynamic value, {String fallback = '—'}) {
+    if (value == null) return fallback;
+    final text = value.toString().trim();
+    if (text.isEmpty) return fallback;
+    if (_encodedLike.hasMatch(text) && !text.contains(' ')) {
+      return 'Not available yet';
+    }
+    return text;
+  }
+
+  Future<void> _editProfile() async {
+    final user = Session.instance.user ?? {};
+    final member = Session.instance.member ?? <String, dynamic>{};
+
+    final nameCtrl = TextEditingController(
+      text: _cleanValue(member['name'] ?? user['name'], fallback: ''),
+    );
+    final genderCtrl = TextEditingController(
+      text: _cleanValue(member['gender'], fallback: ''),
+    );
+    final countyCtrl = TextEditingController(
+      text: _cleanValue(member['county'], fallback: ''),
+    );
+    final pcpCtrl = TextEditingController(
+      text: _cleanValue(member['pcp'], fallback: ''),
+    );
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Edit profile'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(labelText: 'Name'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: genderCtrl,
+                  decoration: const InputDecoration(labelText: 'Gender'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: countyCtrl,
+                  decoration: const InputDecoration(labelText: 'County'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: pcpCtrl,
+                  decoration: const InputDecoration(labelText: 'PCP'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true) return;
+
+    setState(() => saving = true);
+    try {
+      await Session.instance.updateLocalProfile(
+        name: nameCtrl.text,
+        gender: genderCtrl.text,
+        county: countyCtrl.text,
+        pcp: pcpCtrl.text,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Profile updated locally.')));
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -11,9 +111,13 @@ class ProfilePage extends StatelessWidget {
       listenable: Session.instance,
       builder: (context, _) {
         final user = Session.instance.user ?? {};
-        final member = Session.instance.portal?['member'] as Map<String, dynamic>? ?? {};
-        final name = member['name'] ?? user['name'] ?? 'Member';
-        final memberId = member['id'] ?? user['memberId'] ?? '—';
+        final member = Session.instance.member ?? <String, dynamic>{};
+        final memberName = _cleanValue(member['name'], fallback: '');
+        final userName = _cleanValue(user['name'], fallback: '');
+        final name = memberName.isNotEmpty && memberName != 'Not available yet'
+            ? memberName
+            : (userName.isNotEmpty ? userName : 'Member');
+        final memberId = _cleanValue(member['id'] ?? user['memberId']);
 
         return Scaffold(
           backgroundColor: AppColors.bgMain,
@@ -65,17 +169,35 @@ class ProfilePage extends StatelessWidget {
                         "Member ID: $memberId",
                         style: const TextStyle(color: AppColors.textSecondary),
                       ),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: saving ? null : _editProfile,
+                        icon: const Icon(Icons.edit_outlined),
+                        label: Text(saving ? 'Saving...' : 'Edit'),
+                      ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 20),
-                profileItem(Icons.email_outlined, "Email", user['email']?.toString() ?? '—'),
-                profileItem(Icons.person_outline, "Gender", member['gender']?.toString() ?? '—'),
-                profileItem(Icons.place_outlined, "County", member['county']?.toString() ?? '—'),
+                profileItem(
+                  Icons.email_outlined,
+                  "Email",
+                  _cleanValue(user['email']),
+                ),
+                profileItem(
+                  Icons.person_outline,
+                  "Gender",
+                  _cleanValue(member['gender']),
+                ),
+                profileItem(
+                  Icons.place_outlined,
+                  "County",
+                  _cleanValue(member['county']),
+                ),
                 profileItem(
                   Icons.medical_services_outlined,
                   "PCP",
-                  member['pcp']?.toString() ?? '—',
+                  _cleanValue(member['pcp']),
                 ),
                 const SizedBox(height: 10),
                 SizedBox(
@@ -83,7 +205,10 @@ class ProfilePage extends StatelessWidget {
                   height: 50,
                   child: OutlinedButton.icon(
                     onPressed: () => Session.instance.logout(),
-                    icon: const Icon(Icons.logout, color: AppColors.statusCritical),
+                    icon: const Icon(
+                      Icons.logout,
+                      color: AppColors.statusCritical,
+                    ),
                     label: const Text(
                       "Sign out",
                       style: TextStyle(
@@ -127,7 +252,10 @@ class ProfilePage extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: 3),
                 Text(

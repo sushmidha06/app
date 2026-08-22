@@ -21,17 +21,67 @@ class Session extends ChangeNotifier {
   static final Session instance = Session._();
 
   static const _defaultApiBase = 'https://backend-omega-vert-20.vercel.app';
+  static final RegExp _encodedLike = RegExp(r'^[A-Za-z0-9+/=_-]{24,}$');
 
   String? token;
   Map<String, dynamic>? user;
   Map<String, dynamic>? portal;
 
+  Map<String, dynamic>? get member => _asMap(portal?['member']);
+  List<Map<String, dynamic>> get gaps => _asMapList(portal?['gaps']);
+  List<Map<String, dynamic>> get notifications =>
+      _asMapList(portal?['notifications']);
+  List<Map<String, dynamic>> get contactHistory =>
+      _asMapList(member?['contactHistory']);
+  int get openGapCount {
+    final value = portal?['openGapCount'];
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value) ?? 0;
+    return 0;
+  }
+
   bool get isLoggedIn => token != null && token!.isNotEmpty;
 
-  String get displayName =>
-      (portal?['member'] as Map?)?['name'] as String? ??
-      user?['name'] as String? ??
-      'Member';
+  String get displayName {
+    final memberName = _readableText(member?['name']);
+    if (memberName != null) {
+      return memberName;
+    }
+    final userName = _readableText(user?['name']);
+    if (userName != null) {
+      return userName;
+    }
+    final email = user?['email'];
+    if (email is String && email.contains('@')) {
+      final local = email.split('@').first.trim();
+      if (local.isNotEmpty) return local;
+    }
+    return 'Member';
+  }
+
+  Future<void> updateLocalProfile({
+    String? name,
+    String? gender,
+    String? county,
+    String? pcp,
+  }) async {
+    user = {...?user};
+    if (name != null) {
+      user!['name'] = name.trim();
+    }
+
+    final currentMember = member ?? <String, dynamic>{};
+    final updatedMember = <String, dynamic>{...currentMember};
+    if (gender != null) updatedMember['gender'] = gender.trim();
+    if (county != null) updatedMember['county'] = county.trim();
+    if (pcp != null) updatedMember['pcp'] = pcp.trim();
+    portal = {...?portal, 'member': updatedMember};
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_userKey, jsonEncode(user));
+    notifyListeners();
+  }
 
   Future<void> restore() async {
     final prefs = await SharedPreferences.getInstance();
@@ -116,7 +166,13 @@ class Session extends ChangeNotifier {
   }
 
   Future<Map<String, dynamic>> refreshPortal() async {
-    portal = await get('/api/patient/me');
+    final raw = await get('/api/patient/me');
+    portal = {
+      ...raw,
+      'member': _asMap(raw['member']) ?? <String, dynamic>{},
+      'gaps': _asMapList(raw['gaps']),
+      'notifications': _asMapList(raw['notifications']),
+    };
     notifyListeners();
     return portal!;
   }
@@ -197,5 +253,27 @@ class Session extends ChangeNotifier {
     }
     if (decoded is Map<String, dynamic>) return decoded;
     return {'data': decoded};
+  }
+
+  Map<String, dynamic>? _asMap(dynamic value) {
+    if (value is Map<String, dynamic>) return value;
+    if (value is Map) return Map<String, dynamic>.from(value);
+    return null;
+  }
+
+  List<Map<String, dynamic>> _asMapList(dynamic value) {
+    if (value is! List) return const <Map<String, dynamic>>[];
+    return value
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  String? _readableText(dynamic value) {
+    if (value is! String) return null;
+    final text = value.trim();
+    if (text.isEmpty) return null;
+    if (_encodedLike.hasMatch(text) && !text.contains(' ')) return null;
+    return text;
   }
 }
