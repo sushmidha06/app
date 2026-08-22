@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../pages/home_page.dart';
 import '../pages/profile_page.dart';
-import '../pages/login_page.dart';
 import '../theme/app_colors.dart';
+import '../services/session.dart';
 
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
@@ -102,13 +102,7 @@ class AppDrawer extends StatelessWidget {
             ),
 
             onTap: () {
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const LoginPage(),
-                ),
-                (route) => false,
-              );
+              Session.instance.logout();
             },
           ),
 

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'signup_page.dart';
-import 'main_navigation.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/star_quality_app_bar.dart';
+import '../services/session.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -12,12 +12,12 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final emailController = TextEditingController();
-  final passwordController = TextEditingController();
-
+  final emailController = TextEditingController(text: 'patient@demo.com');
+  final passwordController = TextEditingController(text: 'password123');
   bool obscurePassword = true;
+  bool submitting = false;
 
-  void login() {
+  Future<void> login() async {
     if (emailController.text.isEmpty || passwordController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -28,12 +28,23 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
-    // Temporary navigation.
-    // Connect Firebase/backend authentication here later.
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const MainNavigation()),
-    );
+    setState(() => submitting = true);
+    try {
+      await Session.instance.login(
+        emailController.text,
+        passwordController.text,
+      );
+    } catch (err) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(err.toString()),
+          backgroundColor: AppColors.statusWarning,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => submitting = false);
+    }
   }
 
   @override
@@ -208,10 +219,10 @@ class _LoginPageState extends State<LoginPage> {
                     height: 52,
 
                     child: ElevatedButton(
-                      onPressed: login,
+                      onPressed: submitting ? null : login,
 
-                      child: const Text(
-                        "Login",
+                      child: Text(
+                        submitting ? "Signing in..." : "Login",
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,

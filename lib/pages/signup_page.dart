@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'login_page.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/star_quality_app_bar.dart';
+import '../services/session.dart';
 
 class SignupPage extends StatefulWidget {
   const SignupPage({super.key});
@@ -17,27 +18,41 @@ class _SignupPageState extends State<SignupPage> {
   final passwordController = TextEditingController();
 
   bool hidePassword = true;
+  bool submitting = false;
 
-  void signup() {
-    if (nameController.text.isNotEmpty &&
-        emailController.text.isNotEmpty &&
-        passwordController.text.isNotEmpty) {
-      
+  Future<void> signup() async {
+    if (nameController.text.isEmpty ||
+        emailController.text.isEmpty ||
+        passwordController.text.isEmpty) {
+      return;
+    }
+    setState(() => submitting = true);
+    try {
+      await Session.instance.register(
+        name: nameController.text,
+        email: emailController.text,
+        password: passwordController.text,
+      );
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           backgroundColor: AppColors.statusSuccess,
           content: Text(
-            "Account created successfully",
+            "Account created. Sign in — a care manager must link you to a member record.",
           ),
         ),
       );
-
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(
-          builder: (context) => const LoginPage(),
-        ),
+        MaterialPageRoute(builder: (context) => const LoginPage()),
       );
+    } catch (err) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(err.toString())),
+      );
+    } finally {
+      if (mounted) setState(() => submitting = false);
     }
   }
 
@@ -172,9 +187,9 @@ class _SignupPageState extends State<SignupPage> {
                 const SizedBox(height: 25),
 
                 ElevatedButton(
-                  onPressed: signup,
-                  child: const Text(
-                    "Create Account",
+                  onPressed: submitting ? null : signup,
+                  child: Text(
+                    submitting ? "Creating..." : "Create Account",
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
